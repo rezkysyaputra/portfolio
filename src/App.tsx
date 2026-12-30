@@ -1,4 +1,4 @@
-import HomePage from "./Pages/HomePage";
+import HomePage from "./legacy/HomePage";
 
 function App() {
   return (

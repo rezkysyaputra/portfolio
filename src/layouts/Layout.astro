@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import '../styles/responsive.css';
+import '../styles/motion.css';
 
 interface Props {
   title?: string;
@@ -7,8 +9,8 @@ interface Props {
 }
 
 const {
-  title = 'Muh. Rezky Syaputra — Backend Engineer (Go)',
-  description = 'Backend Engineer working mostly in Go: payment workflows, ad-platform automation, and production-grade APIs. Always learning.',
+  title = 'Muh. Rezky Syaputra | Backend Engineer (Go)',
+  description = 'Backend engineer based in Jakarta, Indonesia. I build Go services for payment workflows, digital advertising and API integrations.',
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -23,8 +25,8 @@ const ogImage = new URL('/og.png', Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#050505" />
+    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#06080d" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Muh. Rezky Syaputra" />
@@ -37,20 +39,13 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-
     <script type="application/ld+json" set:html={JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Person',
       name: 'Muh. Rezky Syaputra',
       jobTitle: 'Backend Engineer',
       url: 'https://rezky.kalodev.tech',
-      address: { '@type': 'PostalAddress', addressLocality: 'Purbalingga', addressCountry: 'ID' },
+      address: { '@type': 'PostalAddress', addressLocality: 'Jakarta', addressCountry: 'ID' },
       sameAs: [
         'https://www.linkedin.com/in/muhrezkysyaputra',
         'https://github.com/rezkysyaputra',
@@ -62,18 +57,5 @@ const ogImage = new URL('/og.png', Astro.site);
   <body>
     <slot />
 
-    <noscript><style>.reveal{opacity:1 !important;transform:none !important}</style></noscript>
-    <script is:inline>
-      // Scroll reveal
-      const io = new IntersectionObserver((entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add('visible');
-            io.unobserve(e.target);
-          }
-        }
-      }, { threshold: 0.12 });
-      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-    </script>
   </body>
 </html>

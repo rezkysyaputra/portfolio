@@ -1,255 +1,185 @@
-// Monochrome interactive planet — lazy-loaded Three.js scene.
-// Drag to rotate, auto-rotates when idle. Zero color: strict black & white.
+import fragmentShader from './planet.glsl?raw';
 
-export async function initPlanet(canvas) {
-  const THREE = await import('three');
-  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  const scene = new THREE.Scene();
-
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-  camera.position.set(0, 1.4, 12);
-
-  // --- Lights ---
-  const key = new THREE.DirectionalLight(0xffffff, 2.6);
-  key.position.set(5, 3, 6);
-  scene.add(key);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
-  const rim = new THREE.DirectionalLight(0xffffff, 0.9);
-  rim.position.set(-6, -2, -4);
-  scene.add(rim);
-
-  // --- Procedural grayscale planet texture ---
-  function makePlanetTexture() {
-    const w = 1024, h = 512;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-
-    // base vertical gradient: light top -> dark bottom
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#b5b5b5');
-    g.addColorStop(0.45, '#8a8a8a');
-    g.addColorStop(1, '#3d3d3d');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-
-    // soft latitude bands
-    for (let i = 0; i < 14; i++) {
-      const y = Math.random() * h;
-      const bh = 8 + Math.random() * 42;
-      const shade = 60 + Math.floor(Math.random() * 90);
-      ctx.fillStyle = `rgba(${shade},${shade},${shade},0.28)`;
-      ctx.fillRect(0, y, w, bh);
-    }
-
-    // craters / blotches
-    for (let i = 0; i < 260; i++) {
-      const x = Math.random() * w;
-      const y = Math.random() * h;
-      const r = 2 + Math.random() * 26;
-      const shade = 40 + Math.floor(Math.random() * 120);
-      const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
-      grad.addColorStop(0, `rgba(${shade},${shade},${shade},0.55)`);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // fine grain
-    const img = ctx.getImageData(0, 0, w, h);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 22;
-      d[i] += n; d[i + 1] += n; d[i + 2] += n;
-    }
-    ctx.putImageData(img, 0, 0);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+// A radial density profile leaves a wide gap between the A and B rings
+// and thinner dust bands on either side. Both ring and shadow sample it.
+function ringTexture() {
+  const size = 2048;
+  const data = new Uint8Array(size);
+  let seed = 42;
+  for (let i = 1; i < size - 1; i++) {
+    seed = (seed * 16807) % 2147483647;
+    const r = i / size;
+    let density = 0;
+    if (r < .27) density = .16 * r / .27;
+    else if (r < .675) density = .49 + .42 * r;
+    else if (r < .724) density = .095;
+    else if (r < .916) density = .59;
+    else if (r < .929) density = .092;
+    else if (r < .972) density = .45;
+    else if (r > .992 && r < .997) density = .38;
+    const variation = .23 * Math.sin(36*r) + .11 * Math.sin(173*r) +
+      .11 * Math.cos(372*r) + .08 * Math.cos(710*r) + .38 * (seed/2147483647 - .5);
+    data[i] = Math.min(255, density * (1 + variation) * 255);
   }
+  return data;
+}
 
-  const planetGroup = new THREE.Group();
-  planetGroup.position.set(0, -1.1, 0);
-  scene.add(planetGroup);
-
-  const planet = new THREE.Mesh(
-    new THREE.SphereGeometry(2.1, 72, 72),
-    new THREE.MeshStandardMaterial({
-      map: makePlanetTexture(),
-      roughness: 0.95,
-      metalness: 0.05,
-    })
-  );
-  planetGroup.add(planet);
-
-  // --- Tilted ring (grayscale) ---
-  function makeRingTexture() {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 16;
-    const ctx = c.getContext('2d');
-    for (let x = 0; x < 512; x++) {
-      const t = x / 512;
-      // banded alpha: gaps + varying density, all white
-      const band = Math.sin(t * 40) * 0.5 + Math.sin(t * 13 + 1.7) * 0.5;
-      const alpha = Math.max(0, 0.25 + band * 0.35) * (t > 0.08 && t < 0.94 ? 1 : 0);
-      const shade = 150 + Math.floor(band * 60);
-      ctx.fillStyle = `rgba(${shade},${shade},${shade},${alpha.toFixed(3)})`;
-      ctx.fillRect(x, 0, 1, 16);
+export async function initPlanet(canvas, initial) {
+  const gl = canvas.getContext('webgl2');
+  const program = gl.createProgram();
+  function attach(type, code) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  // One triangle covers the viewport. The fragment shader intersects each
+  // camera ray with the globe, its ring plane, and the orbiting moon.
+  attach(gl.VERTEX_SHADER, `#version 300 es
+    out vec2 point;
+    void main() {
+      point = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
+      gl_Position = vec4(point, 0., 1.);
+    }`);
+  attach(gl.FRAGMENT_SHADER, fragmentShader);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  const uniform = key => gl.getUniformLocation(program, key);
+  gl.uniform1i(uniform('ice'), 1);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  const rings = ringTexture();
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, rings.length, 1, 0, gl.RED, gl.UNSIGNED_BYTE, rings);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(uniform('surfaceMap'), 0);
+  const maps = new Map();
+  function load(index) {
+    if (!maps.has(index)) {
+      const image = new Image();
+      image.src = '/' + ['saturn', 'world', 'mars'][index] + '.webp';
+      maps.set(index, image.decode().then(() => {
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        return texture;
+      }));
     }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    return maps.get(index);
   }
+  const uniforms = {
+    spin: initial === 1 ? .09 : 0, tilt: .29, roll: initial ? -.18 : .42, zoom: 1, clockTime: 0,
+  };
+  const locations = Object.keys(uniforms).map(key => [key, uniform(key)]);
+  const planet = uniform('planet');
+  let surface = await load(initial);
+  gl.uniform1i(planet, initial);
+  let dragging = false;
+  let visible = true;
+  let frame, last = 0;
+  let rotation = uniforms.spin, axis = uniforms.tilt, angle = uniforms.roll;
+  let selection = initial;
+  let start;
+  const paused = () => document.body.classList.contains('paused');
 
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(2.85, 4.35, 128, 1),
-    new THREE.MeshBasicMaterial({
-      map: makeRingTexture(),
-      transparent: true,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
-  );
-  // fix ring UVs to radial mapping
-  const pos = ring.geometry.attributes.position;
-  const uv = ring.geometry.attributes.uv;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const t = (v.length() - 2.85) / (4.35 - 2.85);
-    uv.setXY(i, t, 0.5);
+  function paint() {
+    gl.bindTexture(gl.TEXTURE_2D, surface);
+    for (const [key, location] of locations) gl.uniform1f(location, uniforms[key]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  ring.rotation.x = Math.PI / 2 - 0.42;
-  ring.rotation.y = 0.18;
-  planetGroup.add(ring);
-
-  // --- Orbiting moon ---
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 32, 32),
-    new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 1 })
-  );
-  scene.add(moon);
-  let moonAngle = 0.6;
-  const moonOrbitR = 5.4;
-
-  // --- Starfield ---
-  function makeStars(count, spread, size, opacity) {
-    const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const r = spread * (0.55 + Math.random() * 0.45);
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      positions[i * 3 + 2] = r * Math.cos(phi);
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    if (now - last < 1000/32) return;
+    const dt = Math.min(.06, (now - last) / 1000);
+    last = now;
+    const u = uniforms;
+    const ease = 1 - Math.exp(-dt * 10);
+    if (!dragging) {
+      u.clockTime += dt;
+      rotation += dt * .009;
     }
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: 0xffffff,
-      size,
-      transparent: true,
-      opacity,
-      sizeAttenuation: true,
-      depthWrite: false,
-    });
-    return new THREE.Points(geo, mat);
+    u.spin += (rotation - u.spin) * ease;
+    u.tilt += (axis + .024 * Math.sin(u.clockTime * .26) - u.tilt) * ease;
+    u.roll += (angle + .028 * Math.sin(u.clockTime * .18) - u.roll) * ease;
+    u.zoom += (1 - u.zoom) * ease;
+    paint();
   }
-  const stars = makeStars(1400, 46, 0.14, 0.85);
-  const starsFar = makeStars(700, 70, 0.2, 0.4);
-  scene.add(stars, starsFar);
-
-  // --- Controls: drag to rotate only ---
-  const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, -1.1, 0);
-  controls.enableZoom = false;
-  controls.enablePan = false;
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.06;
-  controls.rotateSpeed = 0.55;
-  controls.autoRotate = !reduceMotion;
-  controls.autoRotateSpeed = 0.7;
-  controls.minPolarAngle = Math.PI * 0.28;
-  controls.maxPolarAngle = Math.PI * 0.72;
-
-  // pause auto-rotate briefly after user drags
-  let resumeTimer;
-  controls.addEventListener('start', () => {
-    controls.autoRotate = false;
-    clearTimeout(resumeTimer);
-  });
-  controls.addEventListener('end', () => {
-    clearTimeout(resumeTimer);
-    if (!reduceMotion) resumeTimer = setTimeout(() => { controls.autoRotate = true; }, 2600);
-  });
-
-  // --- Sizing ---
+  function sync() {
+    cancelAnimationFrame(frame);
+    if (!visible || document.hidden) return;
+    if (!paused()) frame = requestAnimationFrame(tick);
+    else {
+      uniforms.spin = rotation;
+      uniforms.tilt = axis;
+      uniforms.roll = angle;
+      uniforms.zoom = 1;
+      paint();
+    }
+  }
   function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) ||
-        canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    }
+    canvas.width = Math.min(1680, canvas.clientWidth * Math.min(1.6, devicePixelRatio));
+    canvas.height = Math.round(canvas.width * .7);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    paint();
   }
-
-  // --- Loop (pauses offscreen) ---
-  let running = true;
-  let raf = 0;
-  const clock = new THREE.Clock();
-
-  function tick() {
-    if (!running) return;
-    raf = requestAnimationFrame(tick);
-    resize();
-    const dt = Math.min(clock.getDelta(), 0.05);
-
-    if (!reduceMotion) {
-      planet.rotation.y += dt * 0.05;
-      moonAngle += dt * 0.22;
-      moon.position.set(
-        Math.cos(moonAngle) * moonOrbitR,
-        Math.sin(moonAngle * 0.9) * 0.9,
-        Math.sin(moonAngle) * moonOrbitR
-      );
-      stars.rotation.y += dt * 0.004;
-    } else {
-      // static single pose for reduced motion
-      moon.position.set(
-        Math.cos(moonAngle) * moonOrbitR, 0.4, Math.sin(moonAngle) * moonOrbitR
-      );
-    }
-
-    controls.update();
-    renderer.render(scene, camera);
-  }
-
-  const vis = new IntersectionObserver((entries) => {
-    const visNow = entries[0].isIntersecting;
-    if (visNow && !running) { running = true; clock.getDelta(); tick(); }
-    else if (!visNow && running) { running = false; cancelAnimationFrame(raf); }
-  }, { threshold: 0 });
-  vis.observe(canvas);
-
-  window.addEventListener('resize', resize);
   resize();
-  tick();
+  new ResizeObserver(resize).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(canvas);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('motionchange', sync);
 
-  return () => {
-    vis.disconnect();
-    running = false;
-    cancelAnimationFrame(raf);
-    controls.dispose();
-    renderer.dispose();
+  const handle = canvas.parentElement;
+  handle.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    start = {x: event.clientX, y: event.clientY, rotation, angle, axis};
+    dragging = true;
+  });
+  handle.addEventListener('pointermove', event => {
+    if (!dragging || !event.isPrimary) return;
+    const dx = (event.clientX - start.x) / handle.clientWidth;
+    const dy = (event.clientY - start.y) / handle.clientWidth;
+    rotation = start.rotation - dx;
+    axis = Math.max(.1, Math.min(.52, start.axis + dy * 1.45));
+    angle = Math.max(-.45, Math.min(.51, start.angle - dx * .26));
+    if (paused()) sync();
+  });
+  handle.addEventListener('lostpointercapture', () => { dragging = false; });
+  handle.addEventListener('keydown', event => {
+    if (!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      axis = Math.max(.1, Math.min(.52, axis + (event.key === 'ArrowUp' ? -.05 : .05)));
+    } else {
+      rotation += event.key === 'ArrowRight' ? .06 : -.06;
+    }
+    sync();
+  });
+  sync();
+  return async index => {
+    selection = index;
+    const map = await load(index);
+    if (selection !== index) return;
+    gl.uniform1i(planet, index);
+    surface = map;
+    rotation = uniforms.spin = index === 1 ? .09 : 0;
+    axis = .29;
+    angle = index === 0 ? .42 : -.18;
+    uniforms.roll = angle;
+    uniforms.tilt = axis;
+    uniforms.zoom = paused() ? 1 : .87;
+    paint();
   };
 }

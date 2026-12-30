@@ -1,0 +1,38 @@
+# Portfolio artwork
+
+The desktop layout places the name, role and project link on the dark side of the sky. On narrow screens the planet sits above the name. Space Grotesk sets the headings and Plus Jakarta Sans carries the body text. Warm highlights echo Saturn’s rings. The section headings use the same left edge as their content.
+
+## Interactive illustration
+
+The [planet renderer](../src/scripts/planet.js) and [fragment shader](../src/scripts/planet.glsl) draw the spheres, ring shadows and orbiting moon. Each surface uses a flat texture. Motion pauses when the illustration leaves the viewport. The [star field](../src/scripts/space.js) uses a separate canvas. Section transitions and the smaller orbit diagram use [CSS animation](../src/styles/motion.css).
+
+The transparent [Saturn](../public/saturn-view.webp), [Earth](../public/earth-view.webp) and [Mars](../public/mars-view.webp) stills were rendered from the same shader and converted to WebP. They cover first load and devices without WebGL 2. The [sharing image script](../scripts/make-og.mjs) combines the sky, Saturn still and name at build time.
+
+## Image sources
+
+The images below were generated with the built-in ImageGen tool in text-to-image mode and converted to WebP. The maps are artistic interpretations and the project images are thematic illustrations. The exact prompts are recorded below.
+
+### [Milky Way background](../public/milky-way.webp)
+
+A very wide 16:9 panoramic cinematic astrophotography starfield plate of deep interstellar space, no planets or horizon or ground. The overall image is VERY DARK, ink black-blue negative space with thousands of tiny sharply resolved realistic points of starlight, a few crisp brighter white stars, a faint ethereal scatter of dust. The right two thirds have a breathtaking delicate twisting Milky Way nebula ribbon rising diagonally from the lower middle toward the top right, with dark billowing dust lanes, soft icy blue and moonlit slate-blue wisps and streaks of subtly glowing desaturated warm copper-gold dust amid the black-blue, some tiny warm white distant stars. Like an exquisite long exposure photograph by an observatory telescope. Fine-grained organic complexity, elegant, restrained, cinematic, expensive, high dynamic range blacks. Vignette the far edges, keep left 42 percent extremely dark with just a sparse scattering of tiny subtle stars, seamless across full image. The diffuse wisps should stream and blend naturally into black. The entire top and bottom edges dark. High detail, clear natural stars, no graphic design. No central hot spot, no planets, no moons, no sun, no people, no landscape, no logos, no spaceship, no rings, no letters, absolutely NO text, no purple, no green, no neon or oversaturated color, no thick clouds.
+
+### [Saturn](../public/saturn.webp) and [Mars](../public/mars.webp) surface maps
+
+The top and bottom halves of the atlas were exported separately.
+
+A square 1:1 PBR planetary texture atlas consisting of exactly TWO flat seamless equirectangular MAP textures STACKED VERTICALLY edge to edge. Two 2:1 rectangular panels stacked top and bottom touching with boundary EXACTLY at 50% height. Realistic orthographic scientific satellite data in flat plate carrée projection, intended to be wrapped onto 3D planet spheres. No text.
+UPPER HALF: Saturn's entire gas giant cloud surface, cream ivory and muted wheat, rich pale amber, tan and some muted cool gray-blue bands. Gorgeous horizontally banded atmosphere, very many thin parallel swirling jet stream lines of unequal width, delicately turbulent eddies, a few small white storm swirls, Cassini level high frequency cloud detail. Nothing but horizontal bands edge to edge. NO ring system.
+LOWER HALF: An equirectangular satellite UV texture map of the planet Mars, iron oxide ochre and burnt orange tones, deep dark volcanic regions, geological features of Valles Marineris canyons, impact craters, tiny white ice caps at the very top and bottom of this half only. Texture of the entire surface, realistic NASA grade high detail topography.
+Both maps fill the whole width, a sharp transition between them, no margins, edges or separator. Full bleed surface colors, uniform diffuse albedo lighting. NO SPHERES, absolutely no globe shape or curvature, no horizon, no empty space, no background, no labels, no symbols, no legend, no graphic design, no stars, no grid, no black.
+
+### [Earth surface map](../public/world.webp)
+
+A realistic orbital satellite texture atlas of an entire earth-like world, a flat rectangular EQUIRECTANGULAR MAP for wrapping on a 3D sphere, exactly 2:1 wide landscape. NO globe, NO perspective. This is a seamless NASA-style overhead plate carrée UV texture of the FULL surface, covering the whole rectangular image with NO outside space or edges. Dramatic high detail satellite photography. Dark deep petrol oceans, rich dark green land and jagged mountain ranges. Gossamer realistic white wispy swirling clouds, weather fronts, a few fine spiral storm systems. Some tiny warm golden pinpoint networks of connected night city lights, especially on coasts. Strong finely resolved natural texture contrast. Diffuse even global lighting, no local light source, no day/night division. Continent edges mixed with tiny islands and large expanses of ocean. Polar ice at top and bottom. High frequency detail, photorealistic, filmic. Absolutely NO borders, NO grid, NO text, NO labels, NO lines, NO legend, NO watermarks, NO symbols.
+
+### [Observatory](../public/observatory.webp) and [satellite](../public/satellite.webp) illustrations
+
+The two halves of the generated sheet were exported as separate project images.
+
+Square 1:1 contact sheet of exactly TWO stunning wide and distinct realistic SPACE PHOTOGRAPHS stacked vertically. Edge-to-edge, top 50 percent and bottom 50 percent, exactly two equally sized wide 2:1 panoramic landscape images touching at a hard horizontal cut. No borders, no margins, NO TEXT NO OVERLAYS. A sophisticated aerospace editorial art direction, photoreal, clean, meticulously detailed, premium large format cinema photography, subtle analog film grain, deep ink-black contrast.
+TOP panel: an extraordinary closeup of a high technology deep space solar observatory, its huge honeycomb hexagonal beryllium reflector made of glowing highly polished rich gold metallic hexagon mirror panels and intricate thin black truss arms. Stars and long light reflections on each facet. Three-quarter perspective angled towards the left, partially cropped on the right and bottom edges, with a scintillating pale gold sunlight glint on its top left rim. Intricate dark precise fine mechanical details. Beneath it small folds of crinkled silver heat shield. A few tiny pinpoints of distant stars in black space. The mirror is the focus, recognize the shape of the telescope, an elegant sculptural object in space. Warm amber color palette, premium.
+BOTTOM panel: a breathtaking orbital shot looking down at the deep midnight blue ocean of Earth and swirling bright white clouds of a spiral hurricane on the surface, bright glancing blue sunlight on the upper right. Very thin electric blue curved atmospheric rim at a diagonal near top of this panel. An isolated detailed compact white and silver communications satellite with two long blue-black solar wings flying high above, angular, diagonally from bottom left to upper right, situated centered against the ocean, large enough to see beautiful industrial details, metallic silver antenna dish reflecting sunlight and shadow. Cinematic navy and silver tones. Subjects well separated. Neither scene has any writing, branding, logo, text, labels, graphic elements, watermarks or people.
