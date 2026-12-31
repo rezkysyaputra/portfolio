@@ -1,10 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Brand from '../components/Brand.astro';
 import Icon from '../components/Icon.astro';
-import Observatory from '../components/Observatory.astro';
+import ServerStack from '../components/ServerStack.astro';
+import Projects from '../components/Projects.astro';
+import { github } from '../data/projects';
 
-const links = ['About', 'Experience', 'Projects', 'Skills'];
-const github = 'https://github.com/rezkysyaputra';
+const links = ['Projects', 'About', 'Experience', 'Skills'];
 const linkedin = 'https://www.linkedin.com/in/muhrezkysyaputra';
 const email = 'muhrezkysyaputra100@gmail.com';
 const skills = [
@@ -15,10 +17,10 @@ const skills = [
 ];
 ---
 <Layout>
-  <a class="skip" href="#about">Skip to profile</a>
+  <a class="skip" href="#projects">Skip to projects</a>
   <header class="masthead">
     <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="Rezky.dev home">Rezky<span>.dev</span></a>
+      <Brand />
       <button class="menu" type="button" hidden aria-controls="nav" aria-expanded="false">Menu <span></span></button>
       <nav id="nav" aria-label="Main">
         {links.map(label => <a href={`#${label.toLowerCase()}`}>{label}</a>)}
@@ -34,56 +36,87 @@ const skills = [
   </header>
 
   <main>
-    <Observatory />
-
-    <section id="about" class="page chapter" aria-labelledby="about-title">
-      <div class="section-label" data-in>
-        <h2 id="about-title">About me</h2>
-        <span class="local" hidden>Jakarta <time></time> WIB</span>
+    <section class="hero" id="top" aria-labelledby="name">
+      <div class="machine-room" aria-hidden="true">
+        <div class="aisle"></div>
+        <div class="rack">
+          <img src="/rack.webp" width="1800" height="1440" alt="" fetchpriority="high" />
+          <canvas id="rack-view"></canvas>
+        </div>
       </div>
-      <p class="statement" data-in>I’m Rezky, a backend engineer building <em>payment services</em> and the software behind <em>digital advertising.</em></p>
-      <div class="bio">
-        <p data-in>At Komerce I work mostly in Go. I connect ad campaigns to the Meta Marketing API, handle payments and disbursements with Xendit, and keep an eye on production through Grafana.</p>
-        <p data-in>I like tracing what happens after a request reaches the API. I use Clean Architecture to separate business rules from provider code, so adding a payment provider doesn’t mean rewriting the workflow.</p>
+      <div class="wrap identity">
+        <span class="available">Open to work</span>
+        <h1 id="name">Rezky<span>.</span></h1>
+        <p>Backend engineer and owner of <a class="kalo" href="https://kalodev.tech/" target="_blank" rel="noopener noreferrer">Kalo <Icon name="external" size={16} /></a></p>
+      </div>
+      <div class="wrap hero-footer">
+        <div class="hero-actions">
+          <a class="primary" href="#projects"><Icon name="down" size={21} /> View projects</a>
+          <a class="hero-contact" href="#contact">Get in touch <Icon name="external" size={16} /></a>
+        </div>
+        <div class="location">
+          Jakarta, Indonesia
+          <time>UTC+7</time>
+        </div>
+      </div>
+    </section>
+    <Projects />
+
+    <section id="about" class="chapter sheet" aria-labelledby="about-title">
+      <div class="page profile">
+        <div class="profile-aside">
+          <h2 id="about-title" data-in>About me</h2>
+          <div class="local" data-in hidden>
+            <svg aria-hidden="true" viewBox="-100 -100 200 200" class="dial">
+              {Array.from({length: 60}, (_, i) => (
+                <path d={i % 5 === 0 ? 'M0 -94V-82' : 'M0 -94V-89'} stroke="currentColor"
+                  stroke-width={i % 5 === 0 ? 3 : 1} transform={`rotate(${i * 6})`} />
+              ))}
+              <circle r="66" fill="none" stroke="currentColor" opacity=".14" />
+              <path id="hours" d="M0 3V-46" stroke="currentColor" stroke-width="7" />
+              <path id="minutes" d="M0 3V-71" stroke="currentColor" stroke-width="4" />
+              <g id="seconds" fill="#c14815">
+                <path d="M0 21V-76" stroke="#c14815" stroke-width="1.5" />
+                <circle cy="-76" r="5" />
+                <circle r="4" />
+              </g>
+            </svg>
+            <p>Jakarta, ID <span><time></time> WIB</span></p>
+          </div>
+        </div>
+        <div class="bio">
+          <p class="statement" data-in>I’m Muh. Rezky Syaputra, a backend engineer based in Jakarta.</p>
+          <p data-in>I own <a class="kalo" href="https://kalodev.tech/" target="_blank" rel="noopener noreferrer">Kalo <Icon name="external" /></a> and work mostly in Go, building APIs and background services.</p>
+        </div>
       </div>
     </section>
 
-    <section id="experience" class="page chapter history" aria-labelledby="history-title">
-      <h2 id="history-title" data-in>Experience</h2>
-      <div class="timeline">
+    <section id="experience" class="chapter sheet" aria-labelledby="history-title">
+      <div class="page timeline">
+        <h2 id="history-title" data-in>Experience</h2>
         <article data-in>
-          <p class="meta">Feb 2026 – Present</p>
-          <h3>Backend Developer</h3>
-          <p class="org">Komerce</p>
-          <p>I build services for a digital advertising platform with Go, Gin, PostgreSQL and MariaDB. I use RabbitMQ to move long-running work into background jobs and Redis to cache frequent requests.</p>
+          <p class="meta"><time datetime="2027-01">Jan 2027</time> – Present</p>
+          <div>
+            <h3>Varnion</h3>
+            <p class="org">Backend Developer</p>
+          </div>
+          <p>My role covers designing and maintaining REST APIs in Go, writing unit tests and tracking down slow database queries.</p>
+        </article>
+        <article data-in>
+          <p class="meta"><time datetime="2026-02">Feb 2026</time> – <time datetime="2027-01">Jan 2027</time></p>
+          <div>
+            <h3>Komerce</h3>
+            <p class="org">Backend Developer</p>
+          </div>
+          <p>I built Go services with Gin, PostgreSQL and MariaDB. I moved long-running tasks to RabbitMQ and cached frequent requests in Redis.</p>
         </article>
         <article data-in>
           <p class="meta">Sep – Dec 2024</p>
-          <h3>Fullstack Software Development</h3>
-          <p class="org">ProductZilla Academy</p>
-          <p>During the MSIB program, my capstone team built a full-stack app with React, Node.js, Express and MongoDB. We worked in sprints, developed REST APIs and packaged the application with Docker.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="projects" class="page chapter" aria-labelledby="projects-title">
-      <div class="section-label" data-in>
-        <h2 id="projects-title">Selected projects</h2>
-        <a href={github} class="link" target="_blank" rel="noopener noreferrer">More on GitHub <Icon name="external" size={16} /></a>
-      </div>
-      <div class="projects">
-        <article data-in>
-          <div class="plate"><img src="/observatory.webp" alt="" width="1050" height="521" loading="lazy" /></div>
-          <p class="meta">Go · Gin · PostgreSQL · Redis · Docker</p>
-          <h3>Payment Aggregator Service</h3>
-          <p>A unified REST API for Xendit payments. The service uses Redis to cache data and processes duplicate webhooks without recording a payment twice.</p>
-          <a class="link" href={`${github}/go-payment-aggregator`} target="_blank" rel="noopener noreferrer">View repository <Icon name="external" size={16} /></a>
-        </article>
-        <article data-in>
-          <div class="plate"><img src="/satellite.webp" alt="" width="1050" height="521" loading="lazy" /></div>
-          <p class="meta">Node.js · Express · TypeScript · MongoDB</p>
-          <h3>Water Delivery API</h3>
-          <p>A REST API for water delivery orders with Midtrans payments. I documented the endpoints in Swagger and wrote Jest tests covering over 90% of the code.</p>
+          <div>
+            <h3>ProductZilla Academy</h3>
+            <p class="org">Fullstack Software Development</p>
+          </div>
+          <p>My MSIB capstone team built a full-stack app with React, Node.js, Express and MongoDB. We worked in sprints, developed REST APIs and packaged the application with Docker.</p>
         </article>
       </div>
     </section>
@@ -91,12 +124,7 @@ const skills = [
     <section id="skills" class="page chapter stack" aria-labelledby="skills-title">
       <div class="stack-title">
         <h2 id="skills-title" data-in>Skills</h2>
-        <div class="system" aria-hidden="true">
-          <div class="sun"></div>
-          {skills.map((_, index) => (
-            <div class="path" style={`--index:${index}`}><i></i></div>
-          ))}
-        </div>
+        <ServerStack />
       </div>
       <dl>
         {skills.map(([group,...items]) => (
@@ -136,9 +164,15 @@ const skills = [
     <section class="chapter contact" aria-labelledby="contact-title">
       <div class="page">
         <span class="available" data-in>Open to work</span>
-        <h2 id="contact-title" data-in>Get in touch</h2>
+        <h2 id="contact-title" data-in>Get in touch<span>.</span></h2>
         <p data-in>I’m open to backend engineering roles and collaborations.</p>
-        <a class="link email" href={`mailto:${email}`} data-in>{email} <Icon name="external" size={24} /></a>
+        <div class="address" data-in>
+          <a class="link email" href={`mailto:${email}`}>{email} <Icon name="external" size={21} /></a>
+          <button class="copy" type="button" aria-label="Copy email address" title="Copy email address" hidden>
+            <Icon name="copy" size={17} />
+          </button>
+          <span class="feedback" role="status"></span>
+        </div>
         <div class="networks" data-in>
           <a class="link" href={github} target="_blank" rel="noopener noreferrer"><Icon name="github" /> GitHub</a>
           <a class="link" href={linkedin} target="_blank" rel="noopener noreferrer"><Icon name="linkedin" /> LinkedIn</a>
@@ -152,6 +186,6 @@ const skills = [
   </footer>
   <script>
     import '../scripts/navigation.js';
-    import '../scripts/space.js';
+    import '../scripts/home.js';
   </script>
 </Layout>

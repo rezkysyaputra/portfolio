@@ -1,38 +1,19 @@
 ---
 import Icon from './Icon.astro';
+import '../styles/observatory.css';
 ---
-<section class="hero" id="top" aria-labelledby="name">
-  <div class="sky" aria-hidden="true">
-    <img src="/milky-way.webp" width="1672" height="941" alt="" fetchpriority="high" />
-    <canvas id="stars"></canvas>
-  </div>
-  <div class="wrap stage">
-    <div class="orbit" aria-label="Interactive model of Saturn">
-      <img id="poster" width="1500" height="1050" src="/saturn-view.webp" alt="" fetchpriority="high" />
+  <div class="observatory">
+    <div class="orbit" role="img" aria-label="Saturn">
+      <img id="poster" width="1500" height="1050" src="/saturn-view.webp" alt="" loading="lazy" />
       <canvas id="planet-canvas" aria-hidden="true"></canvas>
     </div>
-    <div class="identity">
-      <p class="role">Backend Engineer</p>
-      <h1 id="name">Muh. Rezky<br />Syaputra<span>.</span></h1>
-      <p class="intro">I build backend systems in Go for payments, ad automation, and API integrations.</p>
-      <a class="primary" href="#projects">View projects <Icon name="arrow" size={18} /></a>
+    <div class="picker" role="group" aria-label="Choose a planet" hidden>
+      {['Saturn', 'Earth', 'Mars'].map((name, index) => (
+        <button type="button" aria-pressed={index === 0 ? 'true' : 'false'}>{name}</button>
+      ))}
     </div>
-    <div class="hero-foot">
-      <div class="status">
-        <span class="available">Open to work</span>
-        <span class="location"><Icon name="location" size={16} />Jakarta, ID</span>
-      </div>
-      <a class="scroll" href="#about" aria-label="Scroll to About"><Icon name="down" size={19} /></a>
-      <div class="picker" role="group" aria-label="Choose a planet" hidden>
-        <div class="current" aria-live="polite" aria-atomic="true">
-          <span class="number">01</span><span class="planet-name">Saturn</span>
-        </div>
-        <button type="button" class="prev" aria-label="Previous planet"><Icon name="arrow" /></button>
-        <button type="button" class="next" aria-label="Next planet"><Icon name="arrow" /></button>
-      </div>
-    </div>
+    <span class="drag-note" aria-hidden="true"><Icon name="drag" size={18} /> Drag to rotate</span>
   </div>
-</section>
 <script>
   const orbit = document.querySelector<HTMLElement>('.orbit')!;
   const canvas = document.querySelector<HTMLCanvasElement>('#planet-canvas')!;
@@ -50,11 +31,12 @@ import Icon from './Icon.astro';
     orbit.setAttribute('aria-label', names[selected]);
     orbit.setAttribute('role', 'img');
   }
-  async function selectPlanet(step: number) {
-    selected = (selected + step + names.length) % names.length;
+  const buttons = picker.querySelectorAll('button');
+  async function selectPlanet(index: number) {
+    if (selected === index) return;
+    selected = index;
     const name = names[selected];
-    picker.querySelector('.number')!.textContent = String(selected + 1).padStart(2, '0');
-    picker.querySelector('.planet-name')!.textContent = name;
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
     poster.src = '/' + name.toLowerCase() + '-view.webp';
     orbit.setAttribute('aria-label', name);
     if (show) {
@@ -63,8 +45,7 @@ import Icon from './Icon.astro';
     }
   }
   picker.hidden = false;
-  picker.querySelector('.prev')!.addEventListener('click', () => selectPlanet(-1));
-  picker.querySelector('.next')!.addEventListener('click', () => selectPlanet(1));
+  buttons.forEach((button, i) => button.addEventListener('click', () => selectPlanet(i)));
   canvas.addEventListener('webglcontextlost', fallback);
 
   async function loadPlanet() {
@@ -84,5 +65,10 @@ import Icon from './Icon.astro';
       fallback();
     }
   }
-  loadPlanet();
+  const preload = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    preload.disconnect();
+    loadPlanet();
+  }, { rootMargin: '320px' });
+  preload.observe(orbit);
 </script>

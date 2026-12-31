@@ -1,16 +1,28 @@
 # Portfolio artwork
 
-The desktop layout places the name, role and project link on the dark side of the sky. On narrow screens the planet sits above the name. Space Grotesk sets the headings and Plus Jakarta Sans carries the body text. Warm highlights echo Saturn’s rings. The section headings use the same left edge as their content.
+The [introduction](../src/pages/index.astro) places the name to the left of the artwork on wide screens and below it on phones. [Stefan Vitasović’s portfolio case study](https://tympanus.net/codrops/2025/03/05/case-study-stefan-vitasovic-portfolio-2025/) informed the use of offset type and negative space.
 
-## Interactive illustration
+[Lenis](../src/scripts/scroll.js) smooths scrolling and section links. The [home script](../src/scripts/home.js) coordinates the server rack and the background aisle with scroll position and pointer movement. The motion control and reduced motion preference disable both effects.
 
-The [planet renderer](../src/scripts/planet.js) and [fragment shader](../src/scripts/planet.glsl) draw the spheres, ring shadows and orbiting moon. Each surface uses a flat texture. Motion pauses when the illustration leaves the viewport. The [star field](../src/scripts/space.js) uses a separate canvas. Section transitions and the smaller orbit diagram use [CSS animation](../src/styles/motion.css).
+The [server illustration](../src/components/ServerStack.astro) pairs each skill group with a module. The four front panels represent languages, backend APIs, data infrastructure and integrations, in the same order as the list. The SVG shares one chassis across the four modules. CSS handles the entrance animation and the highlights. Plus Jakarta Sans carries the body text.
 
-The transparent [Saturn](../public/saturn-view.webp), [Earth](../public/earth-view.webp) and [Mars](../public/mars-view.webp) stills were rendered from the same shader and converted to WebP. They cover first load and devices without WebGL 2. The [sharing image script](../scripts/make-og.mjs) combines the sky, Saturn still and name at build time.
+The [project demos](../src/components/ProjectShowcase.astro) pair an interactive payment receipt with a water delivery slip. SVG traces carry animated signals behind the [CSS illustrations](../src/styles/projects.css). The profile clock uses SVG hands set to Jakarta time.
 
-## Image sources
+## Data center
 
-The images below were generated with the built-in ImageGen tool in text-to-image mode and converted to WebP. The maps are artistic interpretations and the project images are thematic illustrations. The exact prompts are recorded below.
+The [rack geometry](../src/scripts/chassis.js) consists of four chassis, two rows of network ports and nine fiber cables. Each cable follows a cubic curve. The [vertex shader](../src/scripts/rack.vert.glsl) changes the camera angle and moves the cable ends with their switches. The [fragment shader](../src/scripts/rack.frag.glsl) shades the metal, vents, activity lights and moving pulses.
+
+The [WebGL 2 renderer](../src/scripts/rack.js) runs while the hero is visible and motion is enabled. The [still render](../public/rack.webp) uses a transparent 1800 × 1440 canvas and zero values for time, pointer and scroll. The [sharing image script](../scripts/make-og.mjs) composites it over the aisle with the author’s name. Section transitions use [CSS animation](../src/styles/motion.css).
+
+The [server aisle](../public/aisle.webp) appears in the hero and Contact. It was generated with the built-in ImageGen tool and encoded as a 1774 × 887 WebP. The original prompt follows.
+
+> Wide 2:1 cinematic architectural photograph of an actual unoccupied high-end data center at night, for a backend engineer's portfolio. An off-center vanishing point at 72 percent of frame width and halfway down the frame. Looking straight down a narrow aisle. On the RIGHT two thirds, precise rows of dark gunmetal server cabinets and fine perforated steel doors, a few crisp tiny amber and neutral white lights inside the server racks, realistic overhead cable ladder trays and low warm linear utility lighting reflected in the dark raised metal floor. A few amber fiber optic patch cables tucked into the racks. The LEFT third of the image is very dark, an out of focus near-black foreground server cabinet in shadow with no bright features, naturally framing the aisle on the right. Restrained, real, expensive industrial photography on a 24 mm tilt-shift lens. Dark graphite palette with warm copper light contrasting faint cool gray steel highlights. Keep it atmospheric and low key, with fine detail in the shadows. No people, no text, no logos, no typography, no HUD, no atmospheric fog, no glowing graphics, no colorful neon, no blue illumination, no stars or outer space. Landscape format.
+
+## Earlier artwork
+
+The space theme used a [disk shader](../src/scripts/eclipse.glsl), a [static disk render](../public/accretion.webp) and a [planet renderer](../src/scripts/planet.js). These assets are kept for reference. The current pages do not load them.
+
+The images below were generated with the built-in ImageGen tool in text-to-image mode and converted to WebP. The maps are artistic interpretations. The exact prompts are recorded below.
 
 ### [Milky Way background](../public/milky-way.webp)
 

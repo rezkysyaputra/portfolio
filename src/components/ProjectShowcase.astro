@@ -1,0 +1,102 @@
+---
+import Icon from './Icon.astro';
+import { github, type Project } from '../data/projects';
+import '../styles/projects.css';
+
+interface Props {
+  project: Project;
+  detail?: boolean;
+}
+const { project, detail = false } = Astro.props;
+const { slug, title, theme, stack, intro, summary } = project;
+const payment = theme === 'payment';
+const control = payment ? 'retry' : 'pay';
+const Heading = detail ? 'h1' : 'h3';
+---
+<article class:list={['project', theme, { 'project-intro': detail }]} aria-labelledby={slug}>
+  <div class="exhibit" data-in aria-hidden="true">
+    <svg class="traces" viewBox="0 0 500 430" fill="none" stroke="currentColor">
+      {Array.from({ length: 7 }, (_, i) => (
+        <path d={`M-5 ${312 + i * 10} H${62 + i * 4} l140 -140 h116 l92 -92 H505`} />
+      ))}
+    </svg>
+    {payment ? (
+      <div class="paper receipt">
+        <div class="receipt-top"><span>Payment receipt</span><span>Demo</span></div>
+        <strong>Rp 125.000</strong>
+        <div class="receipt-line"><span>Provider</span><b>Xendit</b></div>
+        <div class="receipt-line"><span>Payment ID</span><b>PAY-0812</b></div>
+        <div class="receipt-line"><span>Webhooks</span><b id="deliveries">01</b></div>
+        <div class="receipt-line"><span>Payments</span><b>01</b></div>
+        <div class="receipt-tape"><span class="stamp">Paid</span><span class="barcode"></span></div>
+      </div>
+    ) : (
+      <div class="paper dispatch">
+        <div class="slip-head">
+          <svg viewBox="0 0 48 54" width="48" height="54" fill="currentColor">
+            <path d="M24 1C18 12 5 23 5 34a19 19 0 1 0 38 0C43 23 30 12 24 1Z" />
+            <path d="M13 34q1 9 11 11" fill="none" stroke="#cce8ff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <strong>Water<br />Delivery</strong>
+          <span>Demo<br />#0381</span>
+        </div>
+        <div class="slip-quantity"><strong>2 × 19 L</strong><span>Refill<br />order</span></div>
+        <div class="slip-bottom">
+          <div>Midtrans<b class="payment-state">Unpaid</b></div>
+          <span class="barcode"></span>
+        </div>
+      </div>
+    )}
+  </div>
+  <div class="case-copy" data-in>
+    <p class="meta">{stack}</p>
+    <Heading id={slug}>{title}</Heading>
+    <p>{detail ? intro : summary}</p>
+    <div class="case-actions">
+      {!detail && (
+        <a class="details-link" href={`/projects/${slug}/`} aria-label={`View details for ${title}`}>
+          View details <Icon name="arrow" size={18} />
+        </a>
+      )}
+      <button type="button" class="try" hidden id={control}>
+        <Icon name={payment ? 'replay' : 'play'} size={payment ? 17 : 14} />
+        <span>{payment ? 'Replay webhook' : 'Simulate payment'}</span>
+      </button>
+      <a class="link" href={`${github}/${slug}`} aria-label={`Repository for ${title}`} title="GitHub repository" target="_blank" rel="noopener noreferrer">
+        <Icon name="github" size={19} /><span>Repository</span>
+      </a>
+    </div>
+    <output for={control} hidden>{payment ? 'Demo · 1 webhook received, 1 payment recorded.' : 'Demo · Order #0381 is waiting for payment.'}</output>
+  </div>
+</article>
+
+<script>
+  // These examples only change the illustrated documents in this browser.
+  for (const project of document.querySelectorAll('.project')) {
+    const control = project.querySelector<HTMLButtonElement>('.try')!;
+    const paper = project.querySelector<HTMLElement>('.paper')!;
+    const result = project.querySelector<HTMLOutputElement>('output')!;
+    const initial = result.value;
+    let deliveries = 1;
+    control.hidden = result.hidden = false;
+    control.addEventListener('click', () => {
+      if (control.id === 'retry') {
+        deliveries++;
+        paper.querySelector('#deliveries')!.textContent = String(deliveries).padStart(2, '0');
+        result.value = `Demo · ${deliveries} webhooks received, still 1 payment.`;
+      } else {
+        const paid = paper.classList.toggle('paid');
+        paper.querySelector('.payment-state')!.textContent = paid ? 'Paid' : 'Unpaid';
+        control.querySelector('span')!.textContent = paid ? 'Reset demo' : 'Simulate payment';
+        result.value = paid ? 'Demo · Payment confirmed for order #0381.' : initial;
+      }
+      if (document.body.classList.contains('moving')) {
+        paper.animate([
+          { translate: '0 -9px', rotate: '-2deg' },
+          { translate: '0 3px', rotate: '1deg', offset: .55 },
+          { translate: '0 0', rotate: '0deg' },
+        ], {duration: 380, easing: 'ease-out'});
+      }
+    });
+  }
+</script>

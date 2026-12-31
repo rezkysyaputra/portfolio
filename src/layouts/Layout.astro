@@ -1,4 +1,5 @@
 ---
+import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import '../styles/responsive.css';
 import '../styles/motion.css';
@@ -10,7 +11,7 @@ interface Props {
 
 const {
   title = 'Muh. Rezky Syaputra | Backend Engineer (Go)',
-  description = 'Backend engineer based in Jakarta, Indonesia. I build Go services for payment workflows, digital advertising and API integrations.',
+  description = 'Muh. Rezky Syaputra is a backend engineer based in Jakarta, Indonesia, and the owner of Kalo.',
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);

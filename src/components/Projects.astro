@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+import ProjectShowcase from './ProjectShowcase.astro';
+import { github, projects } from '../data/projects';
+---
+<section id="projects" class="page chapter" aria-labelledby="projects-title">
+  <div class="section-label" data-in>
+    <h2 id="projects-title">Selected projects</h2>
+    <a href={github} class="link" target="_blank" rel="noopener noreferrer">More on GitHub <Icon name="external" size={16} /></a>
+  </div>
+  {projects.map(project => <ProjectShowcase project={project} />)}
+</section>

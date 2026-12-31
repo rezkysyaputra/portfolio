@@ -25,7 +25,9 @@ window.matchMedia('(max-width: 820px)').addEventListener('change', () => setOpen
 
 let active;
 function updateNav() {
-  const section = sections.findLast(item => item.getBoundingClientRect().top <= header.offsetHeight + 2) ?? sections[0];
+  const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const mark = Math.max(header.offsetHeight + 2, innerHeight * .25);
+  const section = atEnd ? sections.at(-1) : sections.findLast(item => item.getBoundingClientRect().top <= mark) ?? sections[0];
   header.classList.toggle('scrolled', window.scrollY > 32);
   if (active === section) return;
   active = section;
@@ -38,34 +40,25 @@ updateNav();
 window.addEventListener('scroll', updateNav, { passive: true });
 window.addEventListener('resize', updateNav);
 
-// A single wheel notch can fall short of the browser's native snap threshold.
-// Step only at a chapter edge. Inside a tall chapter the browser scrolls freely.
-let distance = 0;
-let lastWheel = 0;
-let stepStarted = -Infinity;
-document.addEventListener('scrollend', () => { stepStarted = -Infinity; });
-window.addEventListener('wheel', event => {
-  if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
-      Math.abs(event.deltaY) <= Math.abs(event.deltaX) || header.classList.contains('open') ||
-      !document.body.classList.contains('moving')) return;
-
-  const direction = Math.sign(event.deltaY);
-  const now = event.timeStamp;
-  if (now - lastWheel > 160 || Math.sign(distance) !== direction) distance = 0;
-  lastWheel = now;
-  if (now - stepStarted < 1100) {
-    event.preventDefault();
-    return;
-  }
-  const target = sections[sections.indexOf(active) + direction];
-  if (!target) return;
-  const rect = active.getBoundingClientRect();
-  if (direction > 0 ? rect.bottom > innerHeight + 2 : rect.top < header.offsetHeight - 2) return;
-
-  event.preventDefault();
-  distance += event.deltaY;
-  if (event.deltaMode === WheelEvent.DOM_DELTA_PIXEL && Math.abs(distance) < 36) return;
-  distance = 0;
-  stepStarted = now;
-  target.scrollIntoView({ block: direction > 0 ? 'start' : 'end' });
-}, { passive: false });
+const copy = document.querySelector('.copy');
+const feedback = document.querySelector('.feedback');
+if (navigator.clipboard?.writeText) {
+  copy.hidden = false;
+  let clearMessage;
+  copy.addEventListener('click', async () => {
+    const link = document.querySelector('.email');
+    try {
+      await navigator.clipboard.writeText(link.textContent.trim());
+      feedback.textContent = 'Email copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      feedback.textContent = 'Select Copy to save the address';
+    }
+    clearTimeout(clearMessage);
+    clearMessage = setTimeout(() => { feedback.textContent = ''; }, 2500);
+  });
+}

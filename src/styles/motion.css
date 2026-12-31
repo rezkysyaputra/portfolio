@@ -1,32 +1,33 @@
-html:has(> body.moving) {
-  scroll-behavior: smooth;
-  scroll-snap-type: y mandatory;
-}
-main > section, footer {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-/* Only the hero extends behind the header. Its first snap belongs at the page top. */
-.hero { scroll-margin-top: calc(-1 * var(--mast)); }
 .moving .identity > * { animation: appear .82s cubic-bezier(.16,.79,.22,1) backwards; }
-.moving .identity h1 { animation-delay: .06s; }
-.moving .intro { animation-delay: .12s; }
-.moving .identity .primary { animation-delay: .19s; }
-.moving .scroll svg { animation: descend 2.8s ease-in-out infinite; }
+.moving .identity h1 { animation-delay: .05s; }
+.moving .identity p { animation-delay: .11s; }
+.moving .hero-footer { animation: appear .8s .17s backwards; }
+
+/* The aisle recedes as the rack opens on scroll. */
+.hero { --travel: 0; --pan-x: 0; --pan-y: 0; }
+.moving .aisle {
+  transform: translate3d(calc(-1.8% * var(--pan-x)), calc(34% * var(--travel) - 2% * var(--pan-y)), 0)
+             scale(calc(1.07 + .10 * var(--travel)));
+}
+.moving .rack {
+  transform: translate3d(calc(1.4% * var(--pan-x)), calc(13% * var(--travel) + 1.4% * var(--pan-y)), 0);
+}
+.moving .identity {
+  transform-origin: left center;
+  transform: translateY(calc(7svh * var(--travel))) scale(calc(1 - .15 * var(--travel)));
+}
+
 .moving .entered { animation: appear .8s cubic-bezier(.18,.8,.19,1) backwards; }
 .moving .statement.entered { animation-delay: .08s; }
-.moving .bio .entered, .moving .timeline .entered + .entered { animation-delay: .16s; }
-.moving .statement em { opacity: calc(.55 + var(--read,1) * .45); transition: opacity .25s; }
+.moving .bio .entered + .entered, .moving .timeline .entered + .entered { animation-delay: .1s; }
 .moving .timeline .entered { animation-name: track; }
-.moving .projects .entered .plate img { animation: approach 1.15s cubic-bezier(.17,.7,.24,1) both; }
-.moving .projects .entered:nth-child(2), .moving .studies .entered:nth-child(2) { animation-delay: .13s; }
+.moving .exhibit.entered .paper { animation: print-in .85s cubic-bezier(.17,.7,.24,1) backwards; }
+.moving .studies .entered:nth-child(2) { animation-delay: .13s; }
 .moving dd span { animation-delay: calc(var(--i) * 44ms); }
 .moving .entered dd span { animation-name: appear; animation-duration: .58s; animation-fill-mode: backwards; }
-.path { animation: revolve calc(20s + var(--index) * 15s) linear infinite; animation-play-state: paused; }
-.moving .path { animation-play-state: running; }
 .moving .contact .entered { animation-name: rise; }
 .moving .contact h2.entered { animation-delay: .1s; }
-.moving .contact .email.entered { animation-delay: .2s; }
+.moving .contact .address.entered { animation-delay: .2s; }
 .moving .contact .networks.entered { animation-delay: .28s; }
 .moving details[open] li { animation: appear .45s backwards; }
 .moving details[open] li:nth-child(2) { animation-delay: .08s; }
@@ -34,7 +35,5 @@ main > section, footer {
 .paused *, .paused *::after,.paused *::before { transition: none; }
 @keyframes appear { from { opacity: 0; transform: translateY(23px); } }
 @keyframes track { from { opacity: 0; transform: translateY(38px); } }
-@keyframes descend { 50% { transform: translateY(4px); } }
-@keyframes approach { from { transform: scale(1.14); } to { transform: scale(1); } }
-@keyframes revolve { to { transform: rotate(calc(125deg * var(--index) + 372deg)); } }
+@keyframes print-in { from { translate: 0 20%; rotate: 6deg; } }
 @keyframes rise { from { clip-path: inset(0 0 100%); transform: translateY(26px); } to { clip-path: inset(-6%); } }

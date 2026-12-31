@@ -1,4 +1,5 @@
 import fragmentShader from './planet.glsl?raw';
+import { screenProgram } from './screen.js';
 
 // A radial density profile leaves a wide gap between the A and B rings
 // and thinner dust bands on either side. Both ring and shadow sample it.
@@ -26,27 +27,7 @@ function ringTexture() {
 
 export async function initPlanet(canvas, initial) {
   const gl = canvas.getContext('webgl2');
-  const program = gl.createProgram();
-  function attach(type, code) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  // One triangle covers the viewport. The fragment shader intersects each
-  // camera ray with the globe, its ring plane, and the orbiting moon.
-  attach(gl.VERTEX_SHADER, `#version 300 es
-    out vec2 point;
-    void main() {
-      point = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
-      gl_Position = vec4(point, 0., 1.);
-    }`);
-  attach(gl.FRAGMENT_SHADER, fragmentShader);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
+  const program = screenProgram(gl, fragmentShader);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   const uniform = key => gl.getUniformLocation(program, key);
   gl.uniform1i(uniform('ice'), 1);
@@ -89,6 +70,7 @@ export async function initPlanet(canvas, initial) {
   let rotation = uniforms.spin, axis = uniforms.tilt, angle = uniforms.roll;
   let selection = initial;
   let start;
+  const clampTilt = tilt => Math.max(.1, Math.min(.39, tilt));
   const paused = () => document.body.classList.contains('paused');
 
   function paint() {
@@ -152,8 +134,8 @@ export async function initPlanet(canvas, initial) {
     const dx = (event.clientX - start.x) / handle.clientWidth;
     const dy = (event.clientY - start.y) / handle.clientWidth;
     rotation = start.rotation - dx;
-    axis = Math.max(.1, Math.min(.52, start.axis + dy * 1.45));
-    angle = Math.max(-.45, Math.min(.51, start.angle - dx * .26));
+    axis = clampTilt(start.axis + dy * 1.45);
+    angle = Math.max(-.45, Math.min(.45, start.angle - dx * .26));
     if (paused()) sync();
   });
   handle.addEventListener('lostpointercapture', () => { dragging = false; });
@@ -161,7 +143,7 @@ export async function initPlanet(canvas, initial) {
     if (!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(event.key)) return;
     event.preventDefault();
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      axis = Math.max(.1, Math.min(.52, axis + (event.key === 'ArrowUp' ? -.05 : .05)));
+      axis = clampTilt(axis + (event.key === 'ArrowUp' ? -.05 : .05));
     } else {
       rotation += event.key === 'ArrowRight' ? .06 : -.06;
     }

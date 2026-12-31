@@ -1,0 +1,88 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Brand from '../../components/Brand.astro';
+import Icon from '../../components/Icon.astro';
+import ProjectShowcase from '../../components/ProjectShowcase.astro';
+import { github, projects, type Project } from '../../data/projects';
+import '../../styles/project-detail.css';
+
+export function getStaticPaths() {
+  return projects.map((project, index) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(index + 1) % projects.length] },
+  }));
+}
+
+interface Props {
+  project: Project;
+  next: Project;
+}
+const { project, next } = Astro.props;
+---
+<Layout title={`${project.title} | Muh. Rezky Syaputra`} description={project.summary}>
+  <header class="page project-header">
+    <Brand />
+    <button class="motion" type="button" hidden aria-label="Pause motion">
+      <Icon name="pause" size={17} /><Icon name="play" size={17} />
+    </button>
+    <a class="return-link" href="/#projects"><Icon name="arrow" size={18} /> All projects</a>
+  </header>
+
+  <main class:list={['project-detail', project.theme === 'water' && 'blue']}>
+    <div class="page">
+      <ProjectShowcase project={project} detail />
+    </div>
+
+    <section class="sheet flow" aria-labelledby="flow-title">
+      <div class="page">
+        <h2 id="flow-title" data-in>{project.flowTitle}</h2>
+        <ol>
+          {project.steps.map((step, index) => (
+            <li data-in>
+              <span class="step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <div>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+                {'endpoint' in step && <code>{step.endpoint}</code>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="page implementation" aria-labelledby="engineering-title">
+      <div data-in>
+        <h2 id="engineering-title">{project.engineeringTitle}</h2>
+        <p>{project.engineering}</p>
+        <a class="link" href={`${github}/${project.slug}#readme`} target="_blank" rel="noopener noreferrer">
+          Read the README <Icon name="external" size={16} />
+        </a>
+      </div>
+      <dl data-in>
+        {project.tools.map(([label, tools]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{tools}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  </main>
+
+  <footer class="page project-footer">
+    <a class="next-project" href={`/projects/${next.slug}/`}>
+      <span>Next project</span>
+      <strong>{next.title}</strong>
+      <Icon name="arrow" size={48} />
+    </a>
+    <div class="credits">
+      <small>© {new Date().getFullYear()} Muh. Rezky Syaputra</small>
+      <a class="return-link" href="/#projects"><Icon name="arrow" size={18} /> All projects</a>
+    </div>
+  </footer>
+  <script>
+    import { initMotion } from '../../scripts/motion.js';
+    initMotion();
+  </script>
+</Layout>

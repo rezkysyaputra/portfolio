@@ -1,0 +1,58 @@
+.observatory {
+  --diameter: min(15.25vw, 188px);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  margin: 34px auto 0;
+  overflow: clip;
+}
+.orbit {
+  position: relative;
+  margin: calc(.18 * var(--diameter) + 8px) 0;
+  width: calc(var(--diameter) * 1.7);
+  height: var(--diameter);
+  user-select: none;
+  touch-action: pan-y;
+  border-radius: 50%;
+}
+.orbit.interactive { cursor: grab; }
+.orbit.interactive:active { cursor: grabbing; }
+.orbit canvas, .orbit img {
+  position: absolute;
+  width: calc(var(--diameter) * 2.5);
+  height: calc(var(--diameter) * 1.75);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#planet-canvas, .interactive #poster { visibility: hidden; }
+.interactive #planet-canvas { visibility: visible; }
+.picker { display: flex; gap: clamp(8px, 1vw, 18px); }
+.picker button {
+  min-width: 48px;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: var(--muted);
+  font: 500 .94rem Space, sans-serif;
+}
+.picker button:hover { color: var(--ink); }
+.picker button[aria-pressed=true] { color: var(--gold); }
+.drag-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .78rem;
+  visibility: hidden;
+}
+.interactive ~ .drag-note { visibility: visible; }
+
+@media (max-width: 820px) {
+  .observatory { --diameter: min(20vw, 138px); gap: 0; margin: 0; }
+  .drag-note { display: none; }
+}
+@media (max-width: 570px) {
+  .observatory { --diameter: min(39vw, 138px); }
+}
